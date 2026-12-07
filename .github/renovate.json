@@ -4,12 +4,29 @@
   "enabledManagers": ["gomod", "github-actions"],
   "dependencyDashboard": true,
   "rangeStrategy": "pin",
+  "postUpdateOptions": ["gomodTidy"],
   "packageRules": [
     {
       "description": "Keep GitHub Actions on immutable commit SHAs",
       "matchManagers": ["github-actions"],
       "pinDigests": true,
       "rangeStrategy": "pin"
+    },
+    {
+      "description": "Update the Go directive without hiding patches behind a newer minor line",
+      "matchManagers": ["gomod"],
+      "matchDepNames": ["go"],
+      "matchDepTypes": ["golang"],
+      "rangeStrategy": "bump",
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Keep Go major and minor upgrades manual",
+      "matchManagers": ["gomod"],
+      "matchDepNames": ["go"],
+      "matchDepTypes": ["golang"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
     },
     {
       "description": "Keep Go development tools at exact versions",
@@ -84,6 +101,12 @@
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
       "groupName": "OpenZiti libraries",
       "groupSlug": "openziti-libraries"
+    },
+    {
+      "description": "Keep the OpenZiti SDK on the 1.8 patch line",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/openziti/sdk-golang"],
+      "allowedVersions": "/^v1\\.8\\.[0-9]+$/"
     },
     {
       "description": "Group OpenAPI libraries",
