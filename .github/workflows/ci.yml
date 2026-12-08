@@ -172,8 +172,10 @@ jobs:
           echo "E2E_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - name: Run isolated kernel E2E
         run: E2E_SUDO=sudo make test-e2e
-      - name: Require completed native work
-        run: python3 scripts/e2e-phases.py "$E2E_PHASE_DIR" --require-native
+      - name: Require intended native work
+        env:
+          E2E_SHARD: ${{ matrix.shard }}
+        run: python3 scripts/e2e-phases.py "$E2E_PHASE_DIR" --require-shard "$E2E_SHARD"
       - name: Summarize native phases
         if: ${{ always() }}
         continue-on-error: true

@@ -236,17 +236,17 @@ CI uses six disjoint native shards; helper-only regressions run in core once:
 | capacity-iptables-legacy | `TestE2EDBIPCapacity/iptables-legacy` | 90 |
 | capacity-iptables-nft | `TestE2EDBIPCapacity/iptables-nft` | 90 |
 
-The measured nft capacity lifecycle alone exceeds 90 minutes. Its CI deadline
-allows the existing two-hour isolated scenario plus setup/compilation; native
-command deadlines and workload sizes are unchanged. Matrix fail-fast is
-disabled so one backend failure does not cancel coverage of the others.
+Before phase snapshot reuse, the nft capacity lifecycle alone could exceed 90
+minutes. Its CI deadline still allows the existing two-hour isolated scenario
+plus setup/compilation; native command deadlines and workload sizes are unchanged.
+Matrix fail-fast is disabled so one backend failure does not cancel the others.
 
 `privileged firewall E2E` remains the mandatory aggregate and requires exact
-matrix success. Each shard also rejects empty/helper-only native execution
-from its completed namespace records, even if Go's selector exits zero.
-PR, push/release and reusable-workflow routing use the same matrix. Extra
-runners trade setup/runner minutes and possible queueing for elapsed time;
-the matrix is not a claim of measured hosted speedup.
+matrix success. Each shard checks its completed namespace records against the
+expected scenario/backend pairs in [`e2e-phases.py`](../scripts/e2e-phases.py).
+Missing or unexpected work fails the shard even if Go exits zero. Update the
+expected cases when adding or moving a native scenario so selector changes
+cannot silently drop coverage. PR and push/release routing use the same matrix.
 
 
 The target first builds the binary, then checks for `nft`, `ip`, `ipset`,
@@ -353,10 +353,7 @@ These are local observations, not hosted critical-path or memory improvements:
 | Daemon | 1,552,696 | 2,089,176 |
 
 The higher nft peaks remain a risk; a single cumulative sample does not
-attribute allocations or establish a memory win. Local serial shard time
-cannot establish hosted queue time, parallel critical path or total runner
-minutes including setup. Current hosted comparison requires an authenticated
-GitHub session and a pushed ref; neither was available on this workstation.
+attribute allocations or establish a memory win.
 
 Final `make verify`, `make test-race` and `make support-check` passed with
 `GOTOOLCHAIN=auto`, including workflow lint and 91 release/helper tests.
@@ -386,6 +383,28 @@ The real namespace cancellation smoke, completed malformed-refresh checks,
 all three OpenZiti/private-LAPI backends and both Docker coexistence backends
 also passed. Real-LAPI compatibility, packaging and systemd gates retain their
 existing workflow contracts; their separate unchanged harnesses were not rerun.
+
+#### Hosted native E2E results
+
+These GitHub Actions runs passed the six-shard native matrix and published all
+six phase artifacts. Matrix elapsed time is from the first native job's
+creation to the last native job's completion. Runner minutes sum the six jobs'
+start-to-finish durations, including setup but excluding queue time and other
+jobs.
+
+| GitHub Actions run | Native matrix elapsed | Native runner minutes |
+| --- | ---: | ---: |
+| [Runtime change release](https://github.com/perimeterd/perimeterd/actions/runs/42138386369) | 68m 39s | 186.2 |
+| [Next release](https://github.com/perimeterd/perimeterd/actions/runs/42702198179) | 63m 55s | 181.2 |
+| [OpenZiti dependency PR](https://github.com/perimeterd/perimeterd/actions/runs/42812261964) | 80m 15s | 188.9 |
+
+The nftables capacity job was the longest native shard in all three runs. The
+older single-job [PR run](https://github.com/perimeterd/perimeterd/actions/runs/41911579246)
+spent 38m 55s in native E2E; a
+[release run](https://github.com/perimeterd/perimeterd/actions/runs/41923874193)
+was cancelled after 89m 59s in that step. They are historical context, not a
+matched hosted baseline. The table shows current elapsed time and runner use,
+not a measured hosted speedup.
 
 #### Coverage retained by runtime optimization
 

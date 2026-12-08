@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarize bounded native phase records and reject vacuous native shards."""
+"""Summarize bounded native phase records and enforce CI shard coverage."""
 import argparse
 from collections import Counter
 from datetime import datetime, timezone
@@ -23,6 +23,58 @@ MAX_LINE = 4096
 MAX_BYTES = 32 * 1024 * 1024
 MAX_RECORDS = 16384
 SAFE_TEXT = re.compile(r"[A-Za-z0-9_./:+=@ ()\[\],-]{0,256}", re.ASCII)
+
+
+_NATIVE_BACKENDS = ("nftables", "iptables-legacy", "iptables-nft")
+_IPTABLES_FRONTENDS = ("legacy", "nft")
+
+
+def _backend_cases(tests, backends):
+    return {(f"TestE2E{test}/{backend}", backend) for test in tests for backend in backends}
+
+
+# Keep this contract independent of ci.yml's selectors: a bad selector must
+# not change what the shard is required to prove.
+_SHARD_CASES = {
+    "core": (
+        _backend_cases((
+            "CSVIPLists", "CrowdSec", "CrowdSecNativeLeases", "CustomIPLists",
+            "DBIPNative", "LookupCoverage", "LookupCrowdSec", "LookupNative",
+            "Providers", "StatusCompiledSets",
+        ), _NATIVE_BACKENDS)
+        | _backend_cases((
+            "CrowdSecIPSetInterruptedWrites", "IPTables", "IPTablesEmptyAttachment",
+            "IPTablesFailures", "IPTablesForeignSetNames", "IPTablesGeo",
+            "IPTablesIPSetComments", "IPTablesMigration", "IPTablesMissingParentCleanup",
+            "IPTablesOptionOperands", "IPTablesRecovery", "IPTablesSetReferences",
+        ), _IPTABLES_FRONTENDS)
+        | _backend_cases(("AcknowledgedReload", "SharedPolicyLifecycle"),
+                         ("nftables", *_IPTABLES_FRONTENDS))
+        | _backend_cases(("CrowdSecGeoRefreshCapacity", "CrowdSecLargeSnapshot"), ("nftables",))
+        | {
+            ("TestE2EDockerSecurityIsolation/securityfs", ""),
+            ("TestE2EGeo/geo", ""),
+            ("TestE2ELiteralTableName/literal-table", ""),
+            ("TestE2ENFTMetrics/nft-metrics", ""),
+            ("TestE2ENFTMissingWitnessRefused/missing-witness", ""),
+            ("TestE2ENFTReloadOwnership/nft-reload-ownership", ""),
+            ("TestE2EOldStateRecordVersionRefused/old-state-record", ""),
+            ("TestE2EOutputNamespaceSmoke/output-smoke", ""),
+            ("TestE2ERecovery/recovery", ""),
+            ("TestE2ERuntime/runtime", ""),
+        }
+    ),
+    "historical-nft": _backend_cases(("NFTProductionCapacity",), ("nftables",)) | {
+        ("TestE2ECrowdSecNFTInventoryCapacity/supported", ""),
+        ("TestE2ECrowdSecNFTInventoryCapacity/over-budget", ""),
+    },
+    "dynamic-scale": (
+        _backend_cases(("CrowdSecNativeScale",), _NATIVE_BACKENDS)
+        | _backend_cases(("CrowdSecIPSetProjectionCapacity",), _IPTABLES_FRONTENDS)
+    ),
+    **{f"capacity-{backend}": _backend_cases(("DBIPCapacity",), (backend,))
+       for backend in _NATIVE_BACKENDS},
+}
 
 
 class PhaseError(ValueError):
@@ -82,9 +134,9 @@ def load_records(directory):
     return records
 
 
-def require_native(records):
+def require_native(records, *, shard=None):
     active = Counter()
-    completed = 0
+    completed = set()
     for record in records:
         key = (record["scenario"], record.get("backend", ""))
         if record["event"] == "namespace_start":
@@ -93,9 +145,19 @@ def require_native(records):
             if not active[key] or record.get("outcome") != "success":
                 raise PhaseError("native namespace did not complete successfully")
             active[key] -= 1
-            completed += 1
+            completed.add(key)
     if not completed or any(active.values()):
         raise PhaseError("intended native shard has no complete native work or unfinished namespaces")
+    if shard is not None:
+        expected = _SHARD_CASES[shard]
+        gaps = []
+        for label, cases in (("missing", expected - completed),
+                             ("unexpected", completed - expected)):
+            if cases:
+                scenario, backend = min(cases)
+                gaps.append(f"{len(cases)} {label}, including {scenario} (backend {backend or 'none'})")
+        if gaps:
+            raise PhaseError(f"native shard {shard} coverage mismatch: {'; '.join(gaps)}")
 
 
 def summarize(records, started_at=None, ended_at=None):
@@ -153,14 +215,16 @@ def markdown(summary):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--require-native", action="store_true")
+    guard = parser.add_mutually_exclusive_group()
+    guard.add_argument("--require-native", action="store_true")
+    guard.add_argument("--require-shard", choices=_SHARD_CASES)
     parser.add_argument("--summary", type=Path)
     parser.add_argument("--started-at")
     args = parser.parse_args(argv)
     try:
         records = load_records(args.directory)
-        if args.require_native:
-            require_native(records)
+        if args.require_native or args.require_shard:
+            require_native(records, shard=args.require_shard)
         if args.summary:
             summary = summarize(records, args.started_at)
             args.summary.parent.mkdir(parents=True, exist_ok=True)

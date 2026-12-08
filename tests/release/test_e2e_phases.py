@@ -21,6 +21,11 @@ def record(event, **fields):
             "timestamp": "2026-11-05T01:00:00Z", **fields}
 
 
+def namespace(scenario, backend=""):
+    return [record("namespace_start", scenario=scenario, backend=backend),
+            record("namespace_end", scenario=scenario, backend=backend, outcome="success")]
+
+
 class PhaseEvidenceTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -31,8 +36,9 @@ class PhaseEvidenceTests(unittest.TestCase):
         (self.directory / "phases-1.jsonl").write_text(
             "".join(json.dumps(item) + "\n" for item in records), encoding="utf-8")
 
-    def guard(self):
-        return subprocess.run([sys.executable, str(SCRIPT), str(self.directory), "--require-native"],
+    def guard(self, *options):
+        return subprocess.run([sys.executable, str(SCRIPT), str(self.directory),
+                               *(options or ("--require-native",))],
                               capture_output=True, text=True, check=False)
 
     def test_empty_and_helper_only_shards_fail(self):
@@ -76,6 +82,64 @@ class PhaseEvidenceTests(unittest.TestCase):
         records[-1]["outcome"] = "failure"
         self.write_records(records)
         self.assertNotEqual(self.guard().returncode, 0)
+
+    def test_capacity_shards_require_the_exact_scenario_and_backend(self):
+        for backend in ("nftables", "iptables-legacy", "iptables-nft"):
+            shard = f"capacity-{backend}"
+            scenario = f"TestE2EDBIPCapacity/{backend}"
+            with self.subTest(shard=shard):
+                self.write_records(namespace(scenario, backend))
+                result = self.guard("--require-shard", shard)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+                for wrong_scenario, wrong_backend in (
+                    (scenario, "other"),
+                    (f"TestE2ECrowdSecNativeScale/{backend}", backend),
+                ):
+                    self.write_records(namespace(wrong_scenario, wrong_backend))
+                    result = self.guard("--require-shard", shard)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(f"missing, including {scenario} (backend {backend})", result.stderr)
+                    self.assertIn(f"unexpected, including {wrong_scenario}", result.stderr)
+
+    def test_multicase_shards_reject_missing_and_extra_work(self):
+        cases = {
+            "historical-nft": (
+                ("TestE2ECrowdSecNFTInventoryCapacity/over-budget", ""),
+                ("TestE2ECrowdSecNFTInventoryCapacity/supported", ""),
+                ("TestE2ENFTProductionCapacity/nftables", "nftables"),
+            ),
+            "dynamic-scale": (
+                ("TestE2ECrowdSecIPSetProjectionCapacity/legacy", "legacy"),
+                ("TestE2ECrowdSecIPSetProjectionCapacity/nft", "nft"),
+                ("TestE2ECrowdSecNativeScale/iptables-legacy", "iptables-legacy"),
+                ("TestE2ECrowdSecNativeScale/iptables-nft", "iptables-nft"),
+                ("TestE2ECrowdSecNativeScale/nftables", "nftables"),
+            ),
+        }
+        for shard, (first, *others) in cases.items():
+            with self.subTest(shard=shard):
+                records = [item for case in others for item in namespace(*case)]
+                self.write_records(records)
+                result = self.guard("--require-shard", shard)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"missing, including {first[0]}", result.stderr)
+
+                records += namespace(*first)
+                self.write_records(records)
+                result = self.guard("--require-shard", shard)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+                self.write_records(records + namespace("TestE2EGeo/geo"))
+                result = self.guard("--require-shard", shard)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("unexpected, including TestE2EGeo/geo", result.stderr)
+
+    def test_core_requires_more_than_one_valid_namespace(self):
+        self.write_records(namespace("TestE2EGeo/geo"))
+        result = self.guard("--require-shard", "core")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing", result.stderr)
 
     def test_malformed_and_incomplete_records_fail_closed(self):
         for raw in (b"not JSON\n", b"{}\n", b"[]\n", b"\xff\n", b"{}",
