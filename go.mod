@@ -1,6 +1,6 @@
 module github.com/perimeterd/perimeterd
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/crowdsecurity/crowdsec v1.8.3
