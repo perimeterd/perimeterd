@@ -491,8 +491,7 @@ func (i *IPTables) UpdateDynamic(ctx context.Context, target *Target, prefixes [
 		set     iptSet
 		desired map[string]uint64
 	}
-	updateCount := 0
-	for _, family := range []policy.Family{policy.IPv4, policy.IPv6} {
+	for index, family := range [...]policy.Family{policy.IPv4, policy.IPv6} {
 		model := expected.models[target][family]
 		for _, set := range model.Sets {
 			if !set.Dynamic {
@@ -513,17 +512,19 @@ func (i *IPTables) UpdateDynamic(ctx context.Context, target *Target, prefixes [
 			spare := set
 			spare.Name = iptDynamicSpareName(set.Name)
 			expected.sets[spare.Name] = spare
-			updates[updateCount].set = set
-			updates[updateCount].desired = desired
-			updateCount++
+			updates[index].set = set
+			updates[index].desired = desired
 		}
 	}
 	if err := validateIPTCapacity(inventory, expected); err != nil {
 		return err
 	}
 	var input strings.Builder
-	for index := range updateCount {
+	for index := range updates {
 		update := &updates[index]
+		if !update.set.Dynamic {
+			continue
+		}
 		if err := appendDynamicIPSet(&input, update.set, inventory, update.desired); err != nil {
 			return err
 		}
