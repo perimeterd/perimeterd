@@ -661,8 +661,8 @@ github.com/openziti/identity v1.0.145 h1:jDFXcwSUF1L5SZ1CaU0w7PslOIT6ZVAdH2Bll05
 github.com/openziti/identity v1.0.145/go.mod h1:YqaG84NCZO8l3so2vXf2xDBLLlTwe9IFh70oVC6oenA=
 github.com/openziti/metrics v1.4.5 h1:p51HYSQyqaDafizPWluhYjU/rVfY52snER8/BHpfPrU=
 github.com/openziti/metrics v1.4.5/go.mod h1:MOLcoTxhPNla6+NWUCMVTnl1PNqTU40qrbKVa/lVVgg=
-github.com/openziti/sdk-golang v1.8.4 h1:/sV/p94JZnVcModx60gnBpzZ9oHxXAEhEB9zXeqzehk=
-github.com/openziti/sdk-golang v1.8.4/go.mod h1:iQgTkt7p0MltrGuLqSy6w+cBQq7g3bHA9zzaorW6NJo=
+github.com/openziti/sdk-golang v1.8.5 h1:gRBWci53xCYBhw0mSMsYIFNamVuxyexxard01cYLarA=
+github.com/openziti/sdk-golang v1.8.5/go.mod h1:iQgTkt7p0MltrGuLqSy6w+cBQq7g3bHA9zzaorW6NJo=
 github.com/openziti/secretstream v0.1.53 h1:UHkuk71U24vdzTC0wXq+DTwPOQnFApfRvOA9mat0L4c=
 github.com/openziti/secretstream v0.1.53/go.mod h1:gk8JnDEKR/YNwWfHaQXsUSdSn3w7+mmw9O/Cgqox1II=
 github.com/openziti/transport/v2 v2.0.229 h1:NYe1NpUgv2zHPsY6/BB3dABNtA+UKpeIXfeMP3bqpfQ=

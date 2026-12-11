@@ -7,7 +7,7 @@ require (
 	github.com/crowdsecurity/go-cs-bouncer v0.0.21
 	github.com/go-openapi/runtime v0.33.6
 	github.com/openziti/identity v1.0.145
-	github.com/openziti/sdk-golang v1.8.4
+	github.com/openziti/sdk-golang v1.8.5
 	github.com/prometheus/client_golang v1.25.0
 	github.com/sirupsen/logrus v1.10.2
 	go.yaml.in/yaml/v4 v4.0.0
