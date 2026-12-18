@@ -655,10 +655,10 @@ github.com/openziti/channel/v4 v4.3.15 h1:9FatbmEnfbKZGOwmuKUN5k1L9Jyu3ja8XMWLIS
 github.com/openziti/channel/v4 v4.3.15/go.mod h1:WZpOeuPliA7mJ3m7Pal8WdYu74eHMzkM/1Z9AMLmUAg=
 github.com/openziti/edge-api v0.36.1 h1:f6ncmo7KjzSC0rEY0cxig+BQVI0B8896tfeNF2fMo1w=
 github.com/openziti/edge-api v0.36.1/go.mod h1:58bsD0bYzI9IoP75aiwI5hQmaLtHdhB6eA2V/2/H07g=
-github.com/openziti/foundation/v2 v2.0.106 h1:ZvPLHFV61H8f1WkvjoxQjAYm9M/MaJnDRgu1MGgdW2I=
-github.com/openziti/foundation/v2 v2.0.106/go.mod h1:3EyQT6VRe3q14qTUwBYiTZlunyaGsQD7Em+IuC9B4hc=
-github.com/openziti/identity v1.0.145 h1:jDFXcwSUF1L5SZ1CaU0w7PslOIT6ZVAdH2Bll05Huww=
-github.com/openziti/identity v1.0.145/go.mod h1:YqaG84NCZO8l3so2vXf2xDBLLlTwe9IFh70oVC6oenA=
+github.com/openziti/foundation/v2 v2.0.108 h1:XjOJDhP2argQZ96fpTZhm9NOA9843G39G2o7q8zxKLg=
+github.com/openziti/foundation/v2 v2.0.108/go.mod h1:0q/37wOB4VxLz41i1MTdVJTDoXGBt7Sdk8W0XktP/WM=
+github.com/openziti/identity v1.0.148 h1:Zv3XIwUEIdm18BkOTGoq270zb9O/EVK9lxihlVAB6H0=
+github.com/openziti/identity v1.0.148/go.mod h1:mqEtFKzYXo/wzY7glbIvpM91m0UQNif54obDqGeICgQ=
 github.com/openziti/metrics v1.4.5 h1:p51HYSQyqaDafizPWluhYjU/rVfY52snER8/BHpfPrU=
 github.com/openziti/metrics v1.4.5/go.mod h1:MOLcoTxhPNla6+NWUCMVTnl1PNqTU40qrbKVa/lVVgg=
 github.com/openziti/sdk-golang v1.8.5 h1:gRBWci53xCYBhw0mSMsYIFNamVuxyexxard01cYLarA=
